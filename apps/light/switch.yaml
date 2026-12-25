@@ -19,3 +19,6 @@ fits:
 connections:
   - profile: "padi.light"
     role: provider
+    # The open app holds this end, not the person, where Pointview allows it (PV_APP_HOLDS_END):
+    # one person may then have both a Switch and a Light here, and they connect.
+    held_by: app

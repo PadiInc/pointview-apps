@@ -86,7 +86,7 @@ gives an app only what its profiles allow. The full details are in
 | `launch` | yes | The app's page, a full https address in its own folder here. |
 | `notification` | no | What a notification says when the app wakes someone, up to 40 characters. |
 | `fits` | yes | `people` (two-person conversations) and `groups`, each true or false; `min_members` and `max_members` optional. |
-| `connections` | yes | One to ten `{ profile, role }`, role `consumer` or `provider`. |
+| `connections` | yes | One to ten `{ profile, role }`, role `consumer` or `provider`. `held_by: app` (experimental) lets the open app hold its own end, where Pointview allows it. |
 | `settings` | no | Up to 10 settings an admin chooses for the tile: `choice`, `toggle` or `text`. |
 | `shown_to` | no | `everyone` (the default) or `admins`. |
 | `ai_context` | no | What the app's state means, for the conversation's AI. |
