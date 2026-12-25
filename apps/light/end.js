@@ -45,6 +45,16 @@ export function nameOf(name) {
   return same > 1 ? String(name ?? '') : f;
 }
 
+/** Is the app at the other end of this link this person's own (held_by: app)? */
+export const mine = (l) => !!l.person.id && l.person.id === state.me?.id;
+/** What to call the light or switch at the other end: the name it was given, else whose it is. */
+export function named(l, label, thing) {
+  if (!mine(l)) return label || `${nameOf(l.person.name)}'s ${thing}`;
+  return label && label !== `${nameOf(state.me.name)}'s ${thing}` ? label : `your ${thing}`;
+}
+/** Whose it is, in a list. */
+export const ownerOf = (l) => (mine(l) ? 'You' : l.person.name);
+
 /** Opening is taking (step 3): the end this app offers becomes yours, unless you hold the other one here. */
 async function take() {
   const c = state.connection;

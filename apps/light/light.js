@@ -2,13 +2,14 @@
 // on when any of its switches is on (the Profile leaves the rule to the
 // Light), and writes cState ("0" off, "1" on) to say what it did, as the SDK's
 // own example light does.
-import { start, state, set, say, nameOf, list, row, $ } from './end.js';
+import { start, state, set, say, nameOf, named, ownerOf, list, row, $ } from './end.js';
 
 let realizing = false;
 let starting = false;
 let failedAt = 0; // a failed write waits a little before trying again, so a refusal can't loop
 
-const switchName = (l) => l.values.sLabel || `${nameOf(l.person.name)}'s switch`;
+const switchName = (l) => named(l, l.values.sLabel, 'switch');
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const heard = (c) => c.links.filter((l) => l.state !== 'waiting' && (l.values.sOut === '0' || l.values.sOut === '1'));
 /** What the switches ask for: on if any is on; nothing if none has said. */
 const wanted = (c) => (heard(c).length ? (heard(c).some((l) => l.values.sOut === '1') ? '1' : '0') : null);
@@ -29,13 +30,13 @@ function render() {
     summary = waitingSwitches.length
       ? `Waiting for the realm to connect ${list(waitingSwitches)}'s switch.`
       : (state.people.length === 2
-        ? `Waiting for ${nameOf(state.people.find((p) => p.id !== state.me.id)?.name)} to open the Switch.`
+        ? `Waiting for ${c.byApp ? 'you or ' : ''}${nameOf(state.people.find((p) => p.id !== state.me.id)?.name)} to open the Switch.`
         : 'No switches yet. When someone here opens the Switch, it connects to your light.');
   } else if (switches.length === 1) {
     const l = switches[0];
     summary = l.state === 'waiting' ? `Connecting with ${nameOf(l.person.name)}…`
       : l.values.sOut === undefined ? `Waiting to hear from ${switchName(l)}.`
-        : `${switchName(l)} is ${l.values.sOut === '1' ? 'on' : 'off'}.`;
+          : `${cap(switchName(l))} is ${l.values.sOut === '1' ? 'on' : 'off'}.`;
   } else {
     const lit = switches.filter((l) => l.values.sOut === '1').length;
     summary = `${lit} of ${switches.length} switches on.`;
@@ -43,7 +44,7 @@ function render() {
   $('summary').textContent = summary;
 
   $('linksBox').hidden = switches.length < 2;
-  $('links').replaceChildren(...switches.map((l) => row(switchName(l), l.person.name,
+  $('links').replaceChildren(...switches.map((l) => row(cap(switchName(l)), ownerOf(l),
     l.state === 'waiting' ? 'waiting for its key' : l.values.sOut === undefined ? 'not heard from yet' : l.values.sOut === '1' ? 'on' : 'off',
     l.values.sOut === '1')));
   void startValues();

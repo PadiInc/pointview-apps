@@ -2,13 +2,15 @@
 // has one output, sOut ("0" off, "1" on), which Arete carries to every Light
 // it is connected to; each Light's cState comes back on its own connection,
 // so this page shows what every light actually did.
-import { start, state, set, say, nameOf, list, row, $ } from './end.js';
+import { start, state, set, say, nameOf, named, ownerOf, list, row, $ } from './end.js';
 
 let busy = false;
 let starting = false;
 let failedAt = 0; // a failed write waits a little before trying again, so a refusal can't loop
 
-const lightName = (l) => l.values.cLabel || `${nameOf(l.person.name)}'s light`;
+const lightName = (l) => named(l, l.values.cLabel, 'light');
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function lightStatus(l, on) {
   if (l.state === 'waiting') return 'waiting for its key';
@@ -35,12 +37,12 @@ function render() {
     summary = waitingLights.length
       ? `Waiting for the realm to connect ${list(waitingLights)}'s light.`
       : (state.people.length === 2
-        ? `Waiting for ${nameOf(state.people.find((p) => p.id !== state.me.id)?.name)} to open the Light.`
+        ? `Waiting for ${c.byApp ? 'you or ' : ''}${nameOf(state.people.find((p) => p.id !== state.me.id)?.name)} to open the Light.`
         : 'No lights yet. When someone here opens the Light, it connects to your switch.');
   } else if (lights.length === 1) {
     const l = lights[0];
     const s = lightStatus(l, on);
-    summary = s === 'on' || s === 'off' ? `${lightName(l)} is ${s}.`
+    summary = s === 'on' || s === 'off' ? `${cap(lightName(l))} is ${s}.`
       : s === 'turning on…' || s === 'turning off…' ? `Turning ${lightName(l)} ${on ? 'on' : 'off'}…`
         : s === 'waiting for its key' ? `Connecting with ${nameOf(l.person.name)}…` : `Waiting to hear from ${lightName(l)}.`;
   } else {
@@ -51,7 +53,7 @@ function render() {
 
   // In a group, the lights this switch reaches, each as it reports itself.
   $('linksBox').hidden = lights.length < 2;
-  $('links').replaceChildren(...lights.map((l) => row(lightName(l), l.person.name, lightStatus(l, on), l.values.cState === '1')));
+  $('links').replaceChildren(...lights.map((l) => row(cap(lightName(l)), ownerOf(l), lightStatus(l, on), l.values.cState === '1')));
   void startValues();
 }
 
