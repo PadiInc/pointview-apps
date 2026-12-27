@@ -1,0 +1,18 @@
+# The Group home app's entry in the store. Its code and its own YAML stay in
+# Pointview: it's shown who is in the group, its meetings and what's new, which
+# only Pointview's own pages may be. Each Pointview reads the real YAML from
+# itself, at `path`; one without the app leaves it out.
+pointview_builtin: 1
+id: io.padi.home
+name: "Group home"
+summary: "Everyone in a ring, with what matters to the group right now in the middle"
+about: "A front page for a group. Everyone sits round a ring, you at the bottom, and the middle holds what matters right now: the next meeting, a notice, or something waiting for you. A dot marks anyone who has done something new. Say something, pin something or plan something from here. An admin picks its color."
+keywords: [home, homepage, group, ring, members]
+icon: "icon.png"
+publisher:
+  name: "Padi"
+  contact: "support@pointview.com"
+path: "/apps/home/home.yaml"
+fits:
+  people: false
+  groups: true
