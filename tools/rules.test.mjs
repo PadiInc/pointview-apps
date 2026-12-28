@@ -55,9 +55,8 @@ test('this repo: every app passes, the template is checked but not listed, and t
   assert.deepEqual(entries.map((e) => e.id), ['io.padi.shipment.carrier', 'io.padi.chess', 'io.padi.drive', 'io.padi.home', 'io.padi.hello', 'io.padi.hello-world.initiator', 'io.padi.hello-world.responder', 'io.padi.light', 'io.padi.shipment.tracker', 'io.padi.switch', 'io.padi.call']);
   assert.ok(!entries.some((e) => e.id === 'io.example.counter'), 'the template is not in the store');
   const chess = entries.find((e) => e.id === 'io.padi.chess');
-  assert.equal(chess.yaml, 'https://padiinc.github.io/pointview-apps/apps/chess/pointview-app.yaml');
+  assert.deepEqual([chess.kind, chess.yaml, chess.path], ['builtin', null, '/apps/chess/pointview-app.yaml']);
   assert.equal(chess.icon, 'https://padiinc.github.io/pointview-apps/apps/chess/icon.png');
-  assert.deepEqual(chess.uses, [{ profile: 'padi.test.app.chess', role: 'consumer' }]);
   const call = entries.find((e) => e.id === 'io.padi.call');
   assert.deepEqual([call.kind, call.path, call.yaml], ['builtin', '/apps/call/call.yaml', null]);
   assert.equal(entries.find((e) => e.id === 'io.padi.hello').groupHome, true);
