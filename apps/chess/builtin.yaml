@@ -1,0 +1,17 @@
+# Chess's entry in the store. Its boards are nodes Pointview runs, so its code
+# and its own YAML are in Pointview again. Each Pointview reads the real YAML
+# from itself, at `path`.
+pointview_builtin: 1
+id: io.padi.chess
+name: "Chess"
+summary: "A game of chess: two play, everyone can watch"
+about: "A chess board for a group or for two people. Take a side to offer a game; whoever takes the other side starts it, and everyone else can watch. Pointview tells you when it's your move. The board checks every move, so it isn't end-to-end encrypted: Pointview can read the moves. A conversation can have several boards."
+keywords: [chess, game, board-game, two-player]
+icon: "icon.png"
+publisher:
+  name: "Padi"
+  contact: "support@pointview.com"
+path: "/apps/chess/pointview-app.yaml"
+fits:
+  people: true
+  groups: true

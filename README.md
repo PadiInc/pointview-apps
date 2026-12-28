@@ -9,7 +9,7 @@ Pointview as soon as it's merged, without a Pointview release.
 
 | App | Folder | What it is |
 | --- | --- | --- |
-| Chess | [`apps/chess`](apps/chess) | A game of chess between two people. |
+| Chess | [`apps/chess`](apps/chess) | A game of chess: two play, everyone can watch. Its code is in Pointview. |
 | Light and Switch | [`apps/light`](apps/light) | The two ends of the `padi.light` Connection Profile: Switches turn Lights on and off. |
 | Hello | [`apps/hello`](apps/hello) | The first app a group can have as its Home: it says hello, by name. |
 | Hello World: Initiator and Responder | [`apps/hello-world`](apps/hello-world) | The two sides of the `hello.world` Connection Profile, and the worked example of an app on a profile. Start here. |

@@ -4,8 +4,8 @@ This is the version of https://padiinc.github.io/pointview-apps/profiles/padi.te
 
 - Connection Profile: `padi.test.chess`
 - Owner: Padi Inc.
-- Status: draft, not published. It may still change.
-- Registry record: https://cp.cnscp.io/padi.test.chess (lists the versions once published; the published record is the authority on property names and meanings)
+- Status: published. Version 1, 28 December 2026.
+- Registry record: https://cp.cnscp.io/padi.test.chess (lists the versions; the published record is the authority on property names and meanings)
 - Provider: Chess board. One node for each board, with one game on it at a time.
 - Consumer: Participant. A person, an agent or a system, playing or watching, with one connection to each board.
 

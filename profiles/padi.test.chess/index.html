@@ -20,7 +20,7 @@
 <body>
 <p class="quiet">AI agents and other software: read <a href="padi.test.chess.md">padi.test.chess.md</a>, the same rules in Markdown.</p>
 <h1>Game of chess</h1>
-<p class="quiet">The Connection Profile <code>padi.test.chess</code>, by Padi Inc. A draft, not yet published: it may still change.</p>
+<p class="quiet">The Connection Profile <code>padi.test.chess</code>, by Padi Inc. Version 1, published on 28 December 2026.</p>
 
 <p>This profile connects a chess board with everyone who plays at it or watches. The board is a node of its own, which holds the game and decides every request, checking each move against the rules. Each participant has one connection to it. This page gives the rules both ends follow, beyond what fits in the profile itself.</p>
 
@@ -87,6 +87,6 @@
 <div class="wide"><table><thead><tr><th>Property</th><th>What it holds</th><th>Example</th><th>Goes to</th></tr></thead><tbody><tr><td><code>request_action</code></td><td>What is asked for: sit, stand, move, offer_draw, accept_draw or resign.</td><td><code>move</code></td><td>The board</td></tr><tr><td><code>request_side</code></td><td>For sit: white or black, or empty for either.</td><td><code>white</code></td><td>The board</td></tr><tr><td><code>request_move</code></td><td>For move: the square left, the square reached, and the piece promoted to, if any.</td><td><code>g1f3</code></td><td>The board</td></tr><tr><td><code>request_revision</code></td><td>The revision of the game this request was made from, so one made from an older position is refused.</td><td><code>12</code></td><td>The board</td></tr><tr><td><code>request_id</code></td><td>An identifier for this request, new each time. Written last: a new value asks the board to act on it.</td><td><code>r-58</code></td><td>The board</td></tr></tbody></table></div>
 
 <h2>Versions</h2>
-<p>Once a version is published, its properties never change and are never removed. A later version can only add to them. The published record will be at <a href="https://cp.cnscp.io/padi.test.chess">cp.cnscp.io/padi.test.chess</a>.</p>
+<p>Once a version is published, its properties never change and are never removed. A later version can only add to them. The published record is at <a href="https://cp.cnscp.io/padi.test.chess">cp.cnscp.io/padi.test.chess</a>.</p>
 </body>
 </html>
