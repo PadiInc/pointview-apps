@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>padi.test.chess: Game of chess</title>
+<link rel="alternate" type="text/markdown" href="padi.test.chess.md" title="For AI agents and other software">
+<style>
+  :root { color-scheme: light dark; --ink: #1f1e1c; --quiet: #5e5b55; --paper: #faf7f1; --line: #ddd6c8; --code: #efe9dc; --link: #7a4d0b; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f1ede4; --quiet: #b8b2a6; --paper: #1c1b19; --line: #3d3a34; --code: #2b2925; --link: #e3ae58; } }
+  body { font: 17px/1.6 system-ui, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem 3rem; color: var(--ink); background: var(--paper); }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .25rem; } h2 { font-size: 1.35rem; margin: 2.5rem 0 .5rem; } h3 { font-size: 1.05rem; margin: 1.5rem 0 .25rem; }
+  a { color: var(--link); } small, .quiet { color: var(--quiet); }
+  code { font: .88em ui-monospace, Menlo, Consolas, monospace; background: var(--code); border-radius: 4px; padding: .1em .35em; }
+  .wide { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.45; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); } td code { white-space: nowrap; }
+  li { margin: .35rem 0; }
+</style>
+</head>
+<body>
+<p class="quiet">AI agents and other software: read <a href="padi.test.chess.md">padi.test.chess.md</a>, the same rules in Markdown.</p>
+<h1>Game of chess</h1>
+<p class="quiet">The Connection Profile <code>padi.test.chess</code>, by Padi Inc. A draft, not yet published: it may still change.</p>
+
+<p>This profile connects a chess board with everyone who plays at it or watches. The board is a node of its own, which holds the game and decides every request, checking each move against the rules. Each participant has one connection to it. This page gives the rules both ends follow, beyond what fits in the profile itself.</p>
+
+<h2>The two ends</h2>
+<ul>
+<li><strong>Provider: Chess board.</strong> One node for each board, with one game on it at a time.</li>
+<li><strong>Consumer: Participant.</strong> A person, an agent or a system, playing or watching. A participant is always named by its node’s identifier, never by a name or a handle.</li>
+</ul>
+
+<h2>Following the game</h2>
+<p>The whole game fits on the connection, so there is nothing to catch up on. The board keeps every value up to date for everyone, and writes <code>revision</code> last. When <code>revision</code> changes, read the others together.</p>
+<p><code>status</code> says where things stand. While it is <code>waiting</code>, one side may already be taken: that participant is offering a game. While it is <code>playing</code>, both sides are taken and <code>position</code> says whose turn it is. Once it is <code>over</code>, <code>result</code> and <code>result_reason</code> say how it ended, and the last game stays on the board until someone takes a side.</p>
+
+<h2>Asking for something</h2>
+<ol>
+<li>Write every request property the action uses, then a new <code>request_id</code>, last. The new identifier is what asks the board to act.</li>
+<li>The board acts once on each <code>request_id</code>, and ignores one it has already answered.</li>
+<li>It writes <code>answer_result</code>, then <code>answer_id</code> with the same identifier. When the two identifiers match, the answer is for that request.</li>
+<li>Wait for the answer before asking again on the same connection.</li>
+</ol>
+<div class="wide"><table><thead><tr><th><code>request_action</code></th><th>Uses</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>sit</code></td><td><code>request_side</code></td><td>Takes a side: <code>white</code>, <code>black</code>, or empty for whichever is free. When both sides are taken, the game starts. After a game, it clears the board for the next one.</td></tr>
+<tr><td><code>stand</code></td><td><code>request_revision</code></td><td>Gives up a side taken while waiting for a second player.</td></tr>
+<tr><td><code>move</code></td><td><code>request_move</code>, <code>request_revision</code></td><td>Makes a move: <code>e2e4</code>, or <code>e7e8q</code> to promote to a queen (<code>q</code>, <code>r</code>, <code>b</code> or <code>n</code>). To castle, give the king’s move: <code>e1g1</code>.</td></tr>
+<tr><td><code>offer_draw</code></td><td><code>request_revision</code></td><td>Offers a draw. The offer stands until the other player moves, or accepts it.</td></tr>
+<tr><td><code>accept_draw</code></td><td><code>request_revision</code></td><td>Accepts the other player’s offer. The game ends.</td></tr>
+<tr><td><code>resign</code></td><td><code>request_revision</code></td><td>Ends the game. The other player wins.</td></tr>
+</tbody></table></div>
+
+<h3>The answers</h3>
+<div class="wide"><table><thead><tr><th><code>answer_result</code></th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>accepted</code></td><td>The change was made. The game follows, with its new revision, to every participant.</td></tr>
+<tr><td><code>illegal_move</code></td><td>The rules of chess don’t allow the move, or a promotion doesn’t say to what.</td></tr>
+<tr><td><code>not_your_turn</code></td><td>It is the other player’s move.</td></tr>
+<tr><td><code>side_taken</code></td><td>Someone else has that side, or a game is under way.</td></tr>
+<tr><td><code>out_of_date</code></td><td>The game has changed since <code>request_revision</code>.</td></tr>
+<tr><td><code>not_allowed</code></td><td>This participant may not do that now: a watcher moving, or a draw accepted that was not offered.</td></tr>
+<tr><td><code>invalid</code></td><td>The request can’t be understood.</td></tr>
+</tbody></table></div>
+<p>Only an accepted request changes anything. Each one raises <code>revision</code> by one.</p>
+
+<h2>How a game ends</h2>
+<p>The board ends the game by itself at checkmate, stalemate, the third time a position is repeated, after fifty moves by each side with no capture or pawn move, and when neither side has the pieces to win. It also ends when a player resigns or a draw is agreed.</p>
+
+<h2>What each board decides for itself</h2>
+<p>The profile doesn’t say who may play, or when a game is called off. In Pointview, anyone in the group or contact may take a side or watch. In a conversation of two, taking a side gives the other person the other side at once. A player who leaves the group loses the game, with <code>result_reason</code> set to <code>left</code>. There are no clocks. Another provider may choose differently.</p>
+
+<h2>Who can read it</h2>
+<p>The profile doesn’t encrypt anything. The board reads the moves in order to check them, and so may the realm the connection runs on. An application should tell people so.</p>
+
+<h2>An example</h2>
+<p>Priya plays white, and the game is at revision 12. She moves her knight.</p>
+<ol>
+<li>Priya’s end writes <code>request_action</code> = <code>move</code>, <code>request_move</code> = <code>g1f3</code>, <code>request_revision</code> = <code>12</code>, then <code>request_id</code> = <code>r-58</code>.</li>
+<li>The board finds the move legal and makes it.</li>
+<li>To Priya it writes <code>answer_result</code> = <code>accepted</code>, then <code>answer_id</code> = <code>r-58</code>.</li>
+<li>To everyone it writes <code>position</code>, <code>last_move</code> and <code>moves</code>, then <code>revision</code> = <code>13</code>.</li>
+</ol>
+
+<h2>Every property</h2>
+<h3>Written by the chess board</h3>
+<div class="wide"><table><thead><tr><th>Property</th><th>What it holds</th><th>Example</th><th>Goes to</th></tr></thead><tbody><tr><td><code>title</code><br><small>always present</small></td><td>The board's name.</td><td><code>Friday chess</code></td><td>Every participant</td></tr><tr><td><code>status</code><br><small>always present</small></td><td>waiting until both sides are taken, playing during a game, over once it has ended.</td><td><code>playing</code></td><td>Every participant</td></tr><tr><td><code>white</code><br><small>always present</small></td><td>The node of the participant playing white; empty if nobody is.</td><td><code>node-priya</code></td><td>Every participant</td></tr><tr><td><code>black</code><br><small>always present</small></td><td>The node of the participant playing black; empty if nobody is.</td><td><code>node-tom</code></td><td>Every participant</td></tr><tr><td><code>position</code><br><small>always present</small></td><td>The position on the board in Forsyth-Edwards Notation, which also says whose turn it is.</td><td><code>rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1</code></td><td>Every participant</td></tr><tr><td><code>last_move</code><br><small>always present</small></td><td>The latest move: the square left, the square reached, and the piece promoted to, if any (e7e8q); empty before the first.</td><td><code>e2e4</code></td><td>Every participant</td></tr><tr><td><code>moves</code><br><small>always present</small></td><td>The game's moves in order, in Standard Algebraic Notation, separated by spaces; in a very long game, the most recent ones.</td><td><code>e4 e5 Nf3</code></td><td>Every participant</td></tr><tr><td><code>draw_offer</code><br><small>always present</small></td><td>The node of the player whose offer of a draw stands; empty if none does.</td><td><code>node-tom</code></td><td>Every participant</td></tr><tr><td><code>result</code><br><small>always present</small></td><td>white, black or draw once the game is over; empty until then.</td><td><code>white</code></td><td>Every participant</td></tr><tr><td><code>result_reason</code><br><small>always present</small></td><td>How the game ended: checkmate, resignation, agreement, stalemate, repetition, fifty_moves, material or left; empty until then.</td><td><code>checkmate</code></td><td>Every participant</td></tr><tr><td><code>revision</code><br><small>always present</small></td><td>A whole number, one higher with every change to the game. Written last: a new value means the others are complete.</td><td><code>12</code></td><td>Every participant</td></tr><tr><td><code>answer_result</code></td><td>The answer to this participant's request: accepted, illegal_move, not_your_turn, side_taken, out_of_date, not_allowed or invalid.</td><td><code>accepted</code></td><td>This participant</td></tr><tr><td><code>answer_id</code></td><td>The request_id being answered. Written last.</td><td><code>r-58</code></td><td>This participant</td></tr></tbody></table></div>
+<h3>Written by a participant</h3>
+<div class="wide"><table><thead><tr><th>Property</th><th>What it holds</th><th>Example</th><th>Goes to</th></tr></thead><tbody><tr><td><code>request_action</code></td><td>What is asked for: sit, stand, move, offer_draw, accept_draw or resign.</td><td><code>move</code></td><td>The board</td></tr><tr><td><code>request_side</code></td><td>For sit: white or black, or empty for either.</td><td><code>white</code></td><td>The board</td></tr><tr><td><code>request_move</code></td><td>For move: the square left, the square reached, and the piece promoted to, if any.</td><td><code>g1f3</code></td><td>The board</td></tr><tr><td><code>request_revision</code></td><td>The revision of the game this request was made from, so one made from an older position is refused.</td><td><code>12</code></td><td>The board</td></tr><tr><td><code>request_id</code></td><td>An identifier for this request, new each time. Written last: a new value asks the board to act on it.</td><td><code>r-58</code></td><td>The board</td></tr></tbody></table></div>
+
+<h2>Versions</h2>
+<p>Once a version is published, its properties never change and are never removed. A later version can only add to them. The published record will be at <a href="https://cp.cnscp.io/padi.test.chess">cp.cnscp.io/padi.test.chess</a>.</p>
+</body>
+</html>
