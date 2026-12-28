@@ -42,7 +42,7 @@ published profile keeps its address for good, so a page is never moved or
 removed.
 
 Each folder has the page (`index.html`) and the same rules for AI agents and
-other software (`profile.md`), linked at the very top of the page. Change both
+other software (`<name>.md`), linked at the very top of the page. Change both
 together: a test checks that they describe the same properties.
 
 ## How an app works in Pointview
