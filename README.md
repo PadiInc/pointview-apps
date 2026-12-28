@@ -33,6 +33,14 @@ apps from `apps/shipment`, for tiles added before those apps were in the store.
 the apps, and they load it from there (`../../sdk/pointview.js`).
 [`apps/hello-world`](apps/hello-world) shows it in use.
 
+## Pages for Connection Profiles
+
+A Connection Profile's Website field points to a public page with its full
+rules, beyond what fits in the profile. Those pages live in `profiles/<name>/`,
+published at `https://padiinc.github.io/pointview-apps/profiles/<name>/`. A
+published profile keeps its address for good, so a page is never moved or
+removed.
+
 ## How an app works in Pointview
 
 An app is a web page that Pointview shows in a sandboxed frame on a group's

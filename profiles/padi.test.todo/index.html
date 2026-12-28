@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>padi.test.todo: Shared to-do list</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1f1e1c; --quiet: #5e5b55; --paper: #faf7f1; --line: #ddd6c8; --code: #efe9dc; --link: #7a4d0b; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f1ede4; --quiet: #b8b2a6; --paper: #1c1b19; --line: #3d3a34; --code: #2b2925; --link: #e3ae58; } }
+  body { font: 17px/1.6 system-ui, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem 3rem; color: var(--ink); background: var(--paper); }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .25rem; } h2 { font-size: 1.35rem; margin: 2.5rem 0 .5rem; } h3 { font-size: 1.05rem; margin: 1.5rem 0 .25rem; }
+  a { color: var(--link); } small, .quiet { color: var(--quiet); }
+  code { font: .88em ui-monospace, Menlo, Consolas, monospace; background: var(--code); border-radius: 4px; padding: .1em .35em; }
+  .wide { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.45; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); } td code { white-space: nowrap; }
+  li { margin: .35rem 0; }
+</style>
+</head>
+<body>
+<h1>Shared to-do list</h1>
+<p class="quiet">The Connection Profile <code>padi.test.todo</code>, by Padi Inc. A draft, not yet published: it may still change.</p>
+
+<p>This profile connects a shared to-do list with everyone who works on it. The list is a node of its own, which holds the items and decides every change. Each participant has one connection to it. This page gives the rules both ends follow, beyond what fits in the profile itself.</p>
+
+<h2>The two ends</h2>
+<ul>
+<li><strong>Provider: To-do list.</strong> One node for each list. The node’s identifier is the list’s identifier, so the profile has no other.</li>
+<li><strong>Consumer: Participant.</strong> A person, an agent or a system. A participant is always named by its node’s identifier, never by a name or a handle. An application shows whatever name it knows for that node.</li>
+</ul>
+
+<h2>Receiving the list</h2>
+<p>A connection holds only the latest value of each property, so it carries one item at a time.</p>
+<ol>
+<li>The list keeps <code>title</code>, <code>open_count</code>, <code>total_count</code> and <code>latest_revision</code> up to date for everyone, always. An application can show “3 of 4 to do” from these alone.</li>
+<li>A participant who wants the items writes <code>seen_revision</code>: <code>0</code> to start from the beginning, or the last revision it has.</li>
+<li>The list finds the item with the lowest revision above that number and writes it to this participant’s connection, with <code>item_revision</code> last.</li>
+<li>When <code>item_revision</code> changes, the participant has a whole item. It keeps the item, in place of any older one with the same <code>item_id</code>, and writes that revision as its new <code>seen_revision</code>. That also asks for the next.</li>
+<li>This goes on until <code>seen_revision</code> equals <code>latest_revision</code>. After that, only changes come.</li>
+</ol>
+<p>Removed items are sent too, with <code>item_state</code> set to <code>removed</code> and an empty <code>item_text</code>, so that a participant who had one can drop it. Items are shown in the order of <code>item_added_at</code>, not the order they arrive.</p>
+<p>Several devices of one participant share its connection. A new device writes <code>0</code> and the items come again; the others pass over what they already have.</p>
+
+<h2>Asking for a change</h2>
+<p>A participant never changes an item itself. It asks, and the list answers.</p>
+<ol>
+<li>Write every request property the action uses, then a new <code>request_id</code>, last. The new identifier is what asks the list to act.</li>
+<li>The list acts once on each <code>request_id</code>, and ignores one it has already answered.</li>
+<li>It writes <code>answer_result</code>, then <code>answer_id</code> with the same identifier. When the two identifiers match, the answer is for that request.</li>
+<li>Wait for the answer before asking again on the same connection.</li>
+</ol>
+<div class="wide"><table><thead><tr><th><code>request_action</code></th><th>Uses</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>add</code></td><td><code>request_text</code>, <code>request_assignee</code>, <code>request_due</code></td><td>Adds an open item. <code>request_item</code> is empty; the list gives the new item its <code>item_id</code>.</td></tr>
+<tr><td><code>edit</code></td><td><code>request_item</code>, <code>request_text</code>, <code>request_assignee</code>, <code>request_due</code></td><td>Replaces all three. An empty assignee or due date clears it, so send the ones that stay the same as well.</td></tr>
+<tr><td><code>done</code></td><td><code>request_item</code></td><td>Marks the item done.</td></tr>
+<tr><td><code>reopen</code></td><td><code>request_item</code></td><td>Marks a done item open again.</td></tr>
+<tr><td><code>remove</code></td><td><code>request_item</code></td><td>Removes the item. It can’t be brought back.</td></tr>
+</tbody></table></div>
+
+<h3>The answers</h3>
+<div class="wide"><table><thead><tr><th><code>answer_result</code></th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>accepted</code></td><td>The change was made. The item follows, with its new revision, to every participant.</td></tr>
+<tr><td><code>not_found</code></td><td>There is no such item, or it was removed.</td></tr>
+<tr><td><code>not_allowed</code></td><td>This participant may not make that change.</td></tr>
+<tr><td><code>invalid</code></td><td>The request can’t be understood: an unknown action, an empty or overlong text, or a due date that isn’t a date.</td></tr>
+<tr><td><code>full</code></td><td>The list holds as many items as it can.</td></tr>
+</tbody></table></div>
+<p>Only an accepted request changes anything. Each one raises <code>latest_revision</code> by one and gives that number to the item.</p>
+
+<h2>What each list decides for itself</h2>
+<p>The profile doesn’t say who may do what, or how long a list can be. In Pointview, anyone in the group or contact may add, edit, tick and reopen items. Only an admin, or whoever added an item, may remove it. A list there holds up to 200 items. Another provider may choose differently and answer <code>not_allowed</code> or <code>full</code> by its own rules.</p>
+
+<h2>Who can read it</h2>
+<p>The profile doesn’t encrypt anything. The list’s node reads the items in order to work, and so may the realm the connection runs on. An application should tell people so.</p>
+
+<h2>An example</h2>
+<p>Anto ticks “Choose floor tile”, which is item <code>k3f9</code>. The list’s latest revision is 11.</p>
+<ol>
+<li>Anto’s end writes <code>request_action</code> = <code>done</code>, <code>request_item</code> = <code>k3f9</code>, then <code>request_id</code> = <code>r-58</code>.</li>
+<li>The list marks the item done and gives it revision 12.</li>
+<li>To Anto it writes <code>answer_result</code> = <code>accepted</code>, then <code>answer_id</code> = <code>r-58</code>.</li>
+<li>To everyone it writes <code>open_count</code> and <code>latest_revision</code> = <code>12</code>.</li>
+<li>To each participant whose <code>seen_revision</code> is 11, it writes the item, with <code>item_revision</code> = <code>12</code> last.</li>
+<li>Each of them keeps it and writes <code>seen_revision</code> = <code>12</code>. Everyone is up to date.</li>
+</ol>
+
+<h2>Every property</h2>
+<h3>Written by the to-do list</h3>
+<div class="wide"><table><thead><tr><th>Property</th><th>What it holds</th><th>Example</th><th>Goes to</th></tr></thead><tbody><tr><td><code>title</code><br><small>always present</small></td><td>The list's name.</td><td><code>Fit-out jobs</code></td><td>Every participant</td></tr><tr><td><code>open_count</code><br><small>always present</small></td><td>How many items are still to do.</td><td><code>3</code></td><td>Every participant</td></tr><tr><td><code>total_count</code><br><small>always present</small></td><td>How many items the list has, done or not, leaving out removed ones.</td><td><code>4</code></td><td>Every participant</td></tr><tr><td><code>latest_revision</code><br><small>always present</small></td><td>The list's newest revision: a whole number, one higher with every change to any item. A participant whose seen_revision equals it has everything.</td><td><code>12</code></td><td>Every participant</td></tr><tr><td><code>item_id</code></td><td>The identifier of the item being reported, given by the list and never reused.</td><td><code>k3f9</code></td><td>This participant</td></tr><tr><td><code>item_text</code></td><td>What there is to do, up to 500 characters.</td><td><code>Choose floor tile</code></td><td>This participant</td></tr><tr><td><code>item_state</code></td><td>The item's state: open, done or removed.</td><td><code>open</code></td><td>This participant</td></tr><tr><td><code>item_assignee</code></td><td>The node of the participant the item is for; empty when it is for anyone.</td><td><code>node-priya</code></td><td>This participant</td></tr><tr><td><code>item_due</code></td><td>The day the item is due, an ISO 8601 date; empty when it has none.</td><td><code>2027-01-09</code></td><td>This participant</td></tr><tr><td><code>item_added_by</code></td><td>The node of the participant who added the item.</td><td><code>node-anto</code></td><td>This participant</td></tr><tr><td><code>item_added_at</code></td><td>The time the item was added, ISO 8601. Items are shown in this order.</td><td><code>2026-12-24T20:55:00.000Z</code></td><td>This participant</td></tr><tr><td><code>item_changed_by</code></td><td>The node of the participant who last changed the item.</td><td><code>node-anto</code></td><td>This participant</td></tr><tr><td><code>item_changed_at</code></td><td>The time of the item's last change, ISO 8601.</td><td><code>2026-12-24T21:10:00.000Z</code></td><td>This participant</td></tr><tr><td><code>item_revision</code></td><td>The revision at which this item last changed. Written last: a new value marks the item as complete.</td><td><code>12</code></td><td>This participant</td></tr><tr><td><code>answer_result</code></td><td>What became of the request named in answer_id: accepted, not_found, not_allowed, invalid or full.</td><td><code>accepted</code></td><td>This participant</td></tr><tr><td><code>answer_id</code></td><td>The request_id of the request being answered. Written after answer_result.</td><td><code>r-58</code></td><td>This participant</td></tr></tbody></table></div>
+<h3>Written by a participant</h3>
+<div class="wide"><table><thead><tr><th>Property</th><th>What it holds</th><th>Example</th><th>Goes to</th></tr></thead><tbody><tr><td><code>seen_revision</code><br><small>always present</small></td><td>The highest item_revision this participant has received in full; 0 to be sent the list from the start.</td><td><code>11</code></td><td>The list</td></tr><tr><td><code>request_action</code></td><td>The change asked for: add, edit, done, reopen or remove.</td><td><code>done</code></td><td>The list</td></tr><tr><td><code>request_item</code></td><td>The item_id of the item to change; empty for add.</td><td><code>k3f9</code></td><td>The list</td></tr><tr><td><code>request_text</code></td><td>The item's text, for add and edit.</td><td><code>Choose floor tile</code></td><td>The list</td></tr><tr><td><code>request_assignee</code></td><td>The node of the participant the item is for, for add and edit; empty for anyone.</td><td><code>node-priya</code></td><td>The list</td></tr><tr><td><code>request_due</code></td><td>The day the item is due, for add and edit, an ISO 8601 date; empty for none.</td><td><code>2027-01-09</code></td><td>The list</td></tr><tr><td><code>request_id</code></td><td>An identifier for this request, new each time. Written last: a new value asks the list to act on it.</td><td><code>r-58</code></td><td>The list</td></tr></tbody></table></div>
+
+<h2>Versions</h2>
+<p>Once a version is published, its properties never change and are never removed. A later version can only add to them. The published record will be at <a href="https://cp.cnscp.io/padi.test.todo">cp.cnscp.io/padi.test.todo</a>.</p>
+</body>
+</html>
