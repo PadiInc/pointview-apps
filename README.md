@@ -96,7 +96,7 @@ gives an app only what its profiles allow. The full details are in
 | `icon` | no | A square PNG in the folder, at least 128 pixels. |
 | `publisher.name`, `publisher.contact` | name yes | Who made it, and where to reach them. |
 | `launch` | yes | The app's page, a full https address in its own folder here. |
-| `notification` | no | What a notification says when the app wakes someone, up to 40 characters. |
+| `notification` | no | What a notification says when the app wakes someone, up to 40 characters. Tapping it opens your app by itself, so start on what needs them. |
 | `fits` | yes | `people` (two-person conversations) and `groups`, each true or false; `min_members` and `max_members` optional. |
 | `connections` | yes | One to ten `{ profile, role }`, role `consumer` or `provider`. `held_by: app` lets the open app hold its own end, so one person may have two apps that connect. |
 | `settings` | no | Up to 10 settings an admin chooses for the tile: `choice`, `toggle` or `text`. |
