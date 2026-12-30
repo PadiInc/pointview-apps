@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>padi.test.meeting: Meeting, specification</title>
+<link rel="alternate" type="text/markdown" href="padi.test.meeting.md" title="For AI agents and other software">
+<style>
+  :root { color-scheme: light dark; --ink: #1f1e1c; --quiet: #5e5b55; --paper: #faf7f1; --line: #ddd6c8; --code: #efe9dc; --link: #7a4d0b; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f1ede4; --quiet: #b8b2a6; --paper: #1c1b19; --line: #3d3a34; --code: #2b2925; --link: #e3ae58; } }
+  body { font: 17px/1.6 system-ui, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem 3rem; color: var(--ink); background: var(--paper); }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .25rem; } h2 { font-size: 1.35rem; margin: 2.5rem 0 .5rem; } h3 { font-size: 1.05rem; margin: 1.5rem 0 .25rem; }
+  a { color: var(--link); } small, .quiet { color: var(--quiet); }
+  code { font: .88em ui-monospace, Menlo, Consolas, monospace; background: var(--code); border-radius: 4px; padding: .1em .35em; }
+  .wide { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.45; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); } td code { white-space: nowrap; }
+  li { margin: .35rem 0; }
+</style>
+</head>
+<body>
+<p class="quiet">AI agents and other software: read <a href="padi.test.meeting.md">padi.test.meeting.md</a>, the same specification in Markdown.</p>
+<h1>Meeting</h1>
+<p class="quiet">The specification of the Connection Profile <code>padi.test.meeting</code>, by Padi Inc. Its versions are listed at <a href="https://cp.cnscp.io/padi.test.meeting">cp.cnscp.io/padi.test.meeting</a>.</p>
+
+<p>This profile connects a meeting with everyone invited to it. The meeting is a node of its own, which says what it is, when it is and who is coming. Each participant answers whether it will be there. The Registry’s record defines each property. This specification defines how the two ends use them.</p>
+
+<h2>The two ends</h2>
+<ul>
+<li><strong>Provider: Meeting.</strong> One node for each meeting, each series and each occurrence. The node’s identifier is the meeting’s identifier.</li>
+<li><strong>Consumer: Participant.</strong> A person, an agent or a system, with one connection to each meeting it answers. A participant is always named by its node’s identifier, never by a name or a handle.</li>
+</ul>
+
+<h2>Three kinds of meeting</h2>
+<div class="wide"><table><thead><tr><th><code>kind</code></th><th>What it is</th><th>Properties only it uses</th></tr></thead><tbody>
+<tr><td><code>single</code></td><td>A one-off meeting.</td><td>None</td></tr>
+<tr><td><code>series</code></td><td>A recurring meeting. It holds the rule.</td><td><code>time_zone</code>, <code>recurrence</code>, <code>next_occurrence</code></td></tr>
+<tr><td><code>occurrence</code></td><td>One date of a series, with its own time, state and answers.</td><td><code>series</code>, <code>original_start</code></td></tr>
+</tbody></table></div>
+<p>A series has no node for most of its dates. A date gets one when it is the next date, or once someone has opened, answered or changed it. To work out all the dates:</p>
+<ol>
+<li>Start from <code>starts_at</code> and apply <code>recurrence</code> in <code>time_zone</code>. Ten o’clock stays ten o’clock there when the clocks change, so the time in UTC may not.</li>
+<li>For each occurrence, put it in place of the date equal to its <code>original_start</code>, with its own start, length and state.</li>
+<li>Every other date is as the series says.</li>
+</ol>
+<p><code>original_start</code> never changes, so it names a date even after that date is moved.</p>
+
+<h2>Answering</h2>
+<ol>
+<li>The participant writes <code>response</code>: <code>yes</code>, <code>no</code>, or empty to take an answer back.</li>
+<li>It writes <code>response_for</code>: on a series, the <code>original_start</code> of the one date it means, or empty for every date. On the other kinds it is always empty.</li>
+<li>It writes a new <code>response_id</code>, last. That is what asks the meeting to act.</li>
+<li>The meeting acts once on each <code>response_id</code>. It updates <code>coming</code>, <code>not_coming</code> and <code>no_answer</code> first, then writes <code>answer_result</code>, then <code>answer_id</code> with the same identifier.</li>
+<li>When the two identifiers match, the answer is for that response. The participant waits for this before it responds again on the same connection.</li>
+</ol>
+<p>Every participant is in exactly one of the three lists. Each list is node identifiers separated by single spaces.</p>
+<h3>The results</h3>
+<div class="wide"><table><thead><tr><th><code>answer_result</code></th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>accepted</code></td><td>The answer counts, and the lists show it.</td></tr>
+<tr><td><code>not_allowed</code></td><td>This participant may not take part in this meeting.</td></tr>
+<tr><td><code>invalid</code></td><td>The response isn’t one of the three, or <code>response_for</code> isn’t a date of this series.</td></tr>
+<tr><td><code>over</code></td><td>The meeting, or that date, is over or cancelled.</td></tr>
+</tbody></table></div>
+
+<h2>How answers combine</h2>
+<ul>
+<li>An answer to one date stands over an answer to the whole series, whichever came first.</li>
+<li>An answer to the series covers every date without an answer of its own.</li>
+<li>When a meeting or an occurrence moves to another start, answers given for the old start no longer count, and everyone is asked again. An answer to the series doesn’t cover a date that has been moved.</li>
+<li>An answer may reach the meeting another way, such as from a participant’s calendar or an application’s own page. The latest one stands, and the lists show how things are.</li>
+</ul>
+<p>An application may offer more. In Pointview, answering for all dates in the app first clears what that participant had said to single dates.</p>
+
+<h2>What each meeting decides for itself</h2>
+<p>Who may take part is up to the provider. In Pointview it is the members of the meeting’s group, or both people of a contact. Whoever planned the meeting counts as coming until they say otherwise. An AI member isn’t counted, and gets <code>not_allowed</code>.</p>
+
+<h2>What this profile leaves out</h2>
+<ul>
+<li><strong>Planning, changing and cancelling.</strong> There is no way to ask for these here.</li>
+<li><strong>The way into the call.</strong> <code>video</code> says only that there is one, and <code>opens_before</code> when it opens.</li>
+<li><strong>Who joined.</strong> A provider that keeps that does so elsewhere.</li>
+</ul>
+
+<h2>Who can read it</h2>
+<p>The profile doesn’t encrypt anything. The meeting’s node can read every value, and so may the realm the connection runs on. An application should tell people so.</p>
+
+<h2>An example</h2>
+<p>Anto can’t make the weekly review on 20 January, a date that has no node yet. He answers on the series.</p>
+<ol>
+<li>Anto’s end writes <code>response</code> = <code>no</code>, <code>response_for</code> = <code>2027-01-20T15:00:00.000Z</code>, then <code>response_id</code> = <code>r-58</code>.</li>
+<li>That date gets a node of its own: an <code>occurrence</code> with that <code>original_start</code>, and Anto’s node in <code>not_coming</code>.</li>
+<li>To Anto, the series writes <code>answer_result</code> = <code>accepted</code>, then <code>answer_id</code> = <code>r-58</code>.</li>
+</ol>
+
+<h2>Every property</h2>
+<p>Every value is a string, numbers included. An empty string, or a value never written, means none. Times are ISO 8601 in UTC.</p>
+<h3>Written by the meeting</h3>
+<div class="wide"><table><thead><tr><th>Property</th><th>What it holds</th><th>Example</th><th>Goes to</th></tr></thead><tbody>
+<tr><td><code>title</code><br><small>always present</small></td><td>The meeting's name.</td><td><code>Weekly review</code></td><td>Every participant</td></tr>
+<tr><td><code>kind</code><br><small>always present</small></td><td>What this meeting is: single, series or occurrence.</td><td><code>occurrence</code></td><td>Every participant</td></tr>
+<tr><td><code>state</code><br><small>always present</small></td><td>Where it stands: planned, cancelled or over.</td><td><code>planned</code></td><td>Every participant</td></tr>
+<tr><td><code>starts_at</code><br><small>always present</small></td><td>When it starts, ISO 8601 in UTC. For a series, the start of its first date.</td><td><code>2027-01-13T15:00:00.000Z</code></td><td>Every participant</td></tr>
+<tr><td><code>minutes</code><br><small>always present</small></td><td>How long it lasts, in minutes.</td><td><code>60</code></td><td>Every participant</td></tr>
+<tr><td><code>opens_before</code><br><small>always present</small></td><td>How many minutes before its start the meeting opens for joining; 0 when it opens at its start.</td><td><code>10</code></td><td>Every participant</td></tr>
+<tr><td><code>video</code><br><small>always present</small></td><td>Whether it has a video call: yes or no.</td><td><code>yes</code></td><td>Every participant</td></tr>
+<tr><td><code>about</code></td><td>What it is about, up to 500 characters.</td><td><code>To-do app and chess</code></td><td>Every participant</td></tr>
+<tr><td><code>time_zone</code></td><td>For a series: the time zone its rule is kept in, an IANA name.</td><td><code>America/New_York</code></td><td>Every participant</td></tr>
+<tr><td><code>recurrence</code></td><td>For a series: the rule it repeats by, an iCalendar RRULE value.</td><td><code>FREQ=WEEKLY;BYDAY=WE</code></td><td>Every participant</td></tr>
+<tr><td><code>next_occurrence</code></td><td>For a series: the node of its next date.</td><td><code>node-13jan</code></td><td>Every participant</td></tr>
+<tr><td><code>series</code></td><td>For an occurrence: the node of its series.</td><td><code>node-weekly</code></td><td>Every participant</td></tr>
+<tr><td><code>original_start</code></td><td>For an occurrence: the start the rule gives it, ISO 8601 in UTC. It stays the same if the occurrence is moved.</td><td><code>2027-01-13T15:00:00.000Z</code></td><td>Every participant</td></tr>
+<tr><td><code>coming</code></td><td>The nodes of the participants who said yes, separated by spaces.</td><td><code>node-anto node-maria</code></td><td>Every participant</td></tr>
+<tr><td><code>not_coming</code></td><td>The nodes of the participants who said no, separated by spaces.</td><td><code>node-toby</code></td><td>Every participant</td></tr>
+<tr><td><code>no_answer</code></td><td>The nodes of the participants who have not answered, separated by spaces.</td><td><code>node-chen node-sam</code></td><td>Every participant</td></tr>
+<tr><td><code>answer_result</code></td><td>What became of the response named in answer_id: accepted, not_allowed, invalid or over.</td><td><code>accepted</code></td><td>This participant</td></tr>
+<tr><td><code>answer_id</code></td><td>The response_id of the response being answered. Written after answer_result.</td><td><code>r-58</code></td><td>This participant</td></tr>
+</tbody></table></div>
+<h3>Written by a participant</h3>
+<div class="wide"><table><thead><tr><th>Property</th><th>What it holds</th><th>Example</th><th>Goes to</th></tr></thead><tbody>
+<tr><td><code>response</code></td><td>The participant's answer: yes or no; empty to take an answer back.</td><td><code>no</code></td><td>The meeting</td></tr>
+<tr><td><code>response_for</code></td><td>On a series, the original_start of the one date meant; empty means every date. Always empty on the other kinds.</td><td><code>2027-01-20T15:00:00.000Z</code></td><td>The meeting</td></tr>
+<tr><td><code>response_id</code></td><td>An identifier for this response, new each time. Written last: a new value asks the meeting to act on it.</td><td><code>r-58</code></td><td>The meeting</td></tr>
+</tbody></table></div>
+
+<h2>Versions</h2>
+<p>Once a version is published, its properties never change and are never removed. A later version can only add to them. The published record is at <a href="https://cp.cnscp.io/padi.test.meeting">cp.cnscp.io/padi.test.meeting</a>.</p>
+</body>
+</html>
