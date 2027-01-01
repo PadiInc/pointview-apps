@@ -70,6 +70,9 @@ gives an app only what its profiles allow. The full details are in
 3. **Make the page yours:** `index.html`, `app.js` and `style.css`. Keep it
    static: only files in your folder, no outside scripts, fonts or images.
    Keep the `Content-Security-Policy` line at the top of `index.html`.
+   It names this site's address beside `'self'`, which Safari can take to match
+   nothing inside Pointview; if you serve your app from somewhere else, put
+   that address there instead.
 4. **Fill in the YAML** (`pointview-app.yaml`): every line marked `CHANGE`.
    - `id` is a dotted name you own, such as `com.yourcompany.yourapp`.
    - `launch` is your page on these Pages:
